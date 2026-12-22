@@ -10,13 +10,16 @@ Download the latest APK directly from GitHub Releases:
 
 *(Har baar `main` par push karne ke baad GitHub Actions automatic `CredMitra-latest.apk` build karke `latest` release par publish kar dega.)*
 
+### GitHub Actions Secrets (Required Once)
+Repo Settings → **Secrets and variables → Actions → New repository secret**:
+1. **`GOOGLE_SERVICES_JSON`**: `app/google-services.json` file ka poora JSON content paste karein (AI Studio security ke liye ye file GitHub push me nahi bhejta; iske bina `default_web_client_id` generate nahi hota).
+2. **`ANDROID_DEBUG_KEYSTORE_BASE64`** *(recommended for in-place updates)*: Apne keystore ka base64 (`base64 -w 0 debug.keystore`) daalein taaki har naya APK purani installed app ko hi update kare.
+
 ### In-Place App Update (Same Installed App Update)
 To make sure downloading a newer APK **updates the already installed app** instead of installing a duplicate or showing *"App not installed"*:
 1. **Never change `applicationId`**: Permanently pinned to `com.aistudio.credmitra.kxrqvn` in `app/build.gradle.kts`.
 2. **Always increment `versionCode`**: Bump `versionCode` (e.g., `1` -> `2` -> `3`) before publishing each update.
-3. **Keep the SAME signing keystore**:
-   - Store your base64-encoded keystore in GitHub repo secret **`ANDROID_DEBUG_KEYSTORE_BASE64`** so every GitHub Actions build uses the exact same signature as your installed APK.
-   - To encode an existing keystore locally: `base64 -w 0 debug.keystore`
+3. **Keep the SAME signing keystore** via `ANDROID_DEBUG_KEYSTORE_BASE64` above.
 
 ## Features
 - **Credit Score Dashboard (300–900)** — Animated arc gauge, target marker, utilization/debt KPIs, 6-month trend sparkline, and 5-factor breakdown.
