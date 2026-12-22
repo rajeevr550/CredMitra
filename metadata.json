@@ -1,0 +1,6 @@
+{
+  "name": "CredMitra",
+  "description": "AI-powered credit score tracker, error dispute assistant, smart EMI manager, and multilingual credit expert.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

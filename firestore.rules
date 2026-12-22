@@ -1,0 +1,252 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['HINGLISH', 'ENGLISH', 'HINDI'];
+    }
+
+    function isValidAccountType(t) {
+      return t in ['CREDIT_CARD', 'PERSONAL_LOAN', 'HOME_LOAN', 'AUTO_LOAN', 'EDUCATION_LOAN', 'BNPL'];
+    }
+
+    function isValidAccountStatus(s) {
+      return s in ['ACTIVE', 'CLOSED', 'OVERDUE'];
+    }
+
+    function isValidBureau(b) {
+      return b in ['CIBIL', 'EXPERIAN', 'EQUIFAX', 'CRIF'];
+    }
+
+    function isValidIssueType(i) {
+      return i in [
+        'CLOSED_SHOWING_ACTIVE',
+        'DUPLICATE_ACCOUNT',
+        'WRONG_OVERDUE',
+        'MICRO_BALANCE',
+        'HIGH_LIMIT_ERROR',
+        'UNAUTHORIZED_ACCOUNT',
+        'OTHER'
+      ];
+    }
+
+    function isValidDisputeStatus(s) {
+      return s in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'RESOLVED'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.panMasked is string && data.panMasked.size() <= 16 &&
+        isValidLanguage(data.preferredLanguage) &&
+        data.targetScore is int && data.targetScore >= 300 && data.targetScore <= 900 &&
+        data.sampleSeeded is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCreditAccount(data, userId) {
+      return data.userId == userId &&
+        data.lenderName is string && data.lenderName.size() >= 1 && data.lenderName.size() <= 80 &&
+        data.accountMask is string && data.accountMask.size() <= 24 &&
+        isValidAccountType(data.accountType) &&
+        isValidAccountStatus(data.status) &&
+        isValidAccountStatus(data.reportedStatus) &&
+        data.balance is int && data.balance >= 0 && data.balance <= 100000000 &&
+        data.creditLimit is int && data.creditLimit >= 0 && data.creditLimit <= 100000000 &&
+        data.emiAmount is int && data.emiAmount >= 0 && data.emiAmount <= 10000000 &&
+        data.dueDayOfMonth is int && data.dueDayOfMonth >= 1 && data.dueDayOfMonth <= 31 &&
+        data.openedYear is int && data.openedYear >= 1990 && data.openedYear <= 2030 &&
+        data.onTimePayments is int && data.onTimePayments >= 0 && data.onTimePayments <= 600 &&
+        data.missedPayments is int && data.missedPayments >= 0 && data.missedPayments <= 200 &&
+        data.paidThisMonth is bool &&
+        data.hasErrorFlag is bool &&
+        data.errorNote is string && data.errorNote.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDisputeCase(data, userId) {
+      return data.userId == userId &&
+        data.accountId is string && data.accountId.size() <= 128 &&
+        data.lenderName is string && data.lenderName.size() >= 1 && data.lenderName.size() <= 80 &&
+        isValidBureau(data.bureau) &&
+        isValidIssueType(data.issueType) &&
+        data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 40 &&
+        data.letterText is string && data.letterText.size() >= 1 && data.letterText.size() <= 6000 &&
+        isValidDisputeStatus(data.status) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidScoreSnapshot(data, userId) {
+      return data.userId == userId &&
+        data.score is int && data.score >= 300 && data.score <= 900 &&
+        data.monthLabel is string && data.monthLabel.size() >= 1 && data.monthLabel.size() <= 16 &&
+        data.utilizationPct is int && data.utilizationPct >= 0 && data.utilizationPct <= 100 &&
+        data.recordedAt is timestamp && data.recordedAt <= request.time;
+    }
+
+    function isValidAdvisorMessage(data, userId) {
+      return data.userId == userId &&
+        data.sender in ['USER', 'ASSISTANT'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+        isValidLanguage(data.language) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'panMasked', 'preferredLanguage',
+          'targetScore', 'sampleSeeded', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'panMasked', 'preferredLanguage',
+          'targetScore', 'sampleSeeded', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'panMasked', 'preferredLanguage',
+          'targetScore', 'sampleSeeded', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /accounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(accountId) &&
+          incoming().keys().hasAll([
+            'userId', 'lenderName', 'accountMask', 'accountType', 'status',
+            'reportedStatus', 'balance', 'creditLimit', 'emiAmount',
+            'dueDayOfMonth', 'openedYear', 'onTimePayments', 'missedPayments',
+            'paidThisMonth', 'hasErrorFlag', 'errorNote', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'lenderName', 'accountMask', 'accountType', 'status',
+            'reportedStatus', 'balance', 'creditLimit', 'emiAmount',
+            'dueDayOfMonth', 'openedYear', 'onTimePayments', 'missedPayments',
+            'paidThisMonth', 'hasErrorFlag', 'errorNote', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidCreditAccount(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(accountId) &&
+          isValidCreditAccount(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lenderName', 'accountMask', 'accountType', 'status',
+            'reportedStatus', 'balance', 'creditLimit', 'emiAmount',
+            'dueDayOfMonth', 'openedYear', 'onTimePayments', 'missedPayments',
+            'paidThisMonth', 'hasErrorFlag', 'errorNote', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      match /disputes/{disputeId} {
+        allow get: if isOwner(userId) && isValidId(disputeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(disputeId) &&
+          incoming().keys().hasAll([
+            'userId', 'accountId', 'lenderName', 'bureau', 'issueType',
+            'referenceCode', 'letterText', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'accountId', 'lenderName', 'bureau', 'issueType',
+            'referenceCode', 'letterText', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidDisputeCase(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(disputeId) &&
+          isValidDisputeCase(incoming(), userId) &&
+          existing().status != 'RESOLVED' &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'letterText', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(disputeId);
+      }
+
+      match /scoreHistory/{snapshotId} {
+        allow get: if isOwner(userId) && isValidId(snapshotId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(snapshotId) &&
+          incoming().keys().hasAll([
+            'userId', 'score', 'monthLabel', 'utilizationPct', 'recordedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'score', 'monthLabel', 'utilizationPct', 'recordedAt'
+          ]) &&
+          isValidScoreSnapshot(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(snapshotId);
+      }
+
+      match /chatMessages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll([
+            'userId', 'sender', 'text', 'language', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'sender', 'text', 'language', 'createdAt'
+          ]) &&
+          isValidAdvisorMessage(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

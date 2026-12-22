@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user credit preferences and masked profile metadata",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "panMasked": { "type": "string", "description": "Masked PAN format only, never raw PAN" },
+        "preferredLanguage": { "type": "string", "enum": ["HINGLISH", "ENGLISH", "HINDI"] },
+        "targetScore": { "type": "integer", "description": "Target credit score 300-900" },
+        "sampleSeeded": { "type": "boolean", "description": "Whether demo portfolio was initialized" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "panMasked", "preferredLanguage", "targetScore", "sampleSeeded", "createdAt", "updatedAt"]
+    },
+    "CreditAccount": {
+      "title": "CreditAccount",
+      "description": "User loan or credit card tradeline tracked for score calculation and EMI reminders",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lenderName": { "type": "string" },
+        "accountMask": { "type": "string" },
+        "accountType": { "type": "string", "enum": ["CREDIT_CARD", "PERSONAL_LOAN", "HOME_LOAN", "AUTO_LOAN", "EDUCATION_LOAN", "BNPL"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "CLOSED", "OVERDUE"] },
+        "reportedStatus": { "type": "string", "enum": ["ACTIVE", "CLOSED", "OVERDUE"] },
+        "balance": { "type": "integer" },
+        "creditLimit": { "type": "integer" },
+        "emiAmount": { "type": "integer" },
+        "dueDayOfMonth": { "type": "integer" },
+        "openedYear": { "type": "integer" },
+        "onTimePayments": { "type": "integer" },
+        "missedPayments": { "type": "integer" },
+        "paidThisMonth": { "type": "boolean" },
+        "hasErrorFlag": { "type": "boolean" },
+        "errorNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lenderName", "accountMask", "accountType", "status", "reportedStatus", "balance", "creditLimit", "emiAmount", "dueDayOfMonth", "openedYear", "onTimePayments", "missedPayments", "paidThisMonth", "hasErrorFlag", "errorNote", "createdAt", "updatedAt"]
+    },
+    "DisputeCase": {
+      "title": "DisputeCase",
+      "description": "Credit bureau dispute letter draft and resolution tracking entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "accountId": { "type": "string" },
+        "lenderName": { "type": "string" },
+        "bureau": { "type": "string", "enum": ["CIBIL", "EXPERIAN", "EQUIFAX", "CRIF"] },
+        "issueType": { "type": "string", "enum": ["CLOSED_SHOWING_ACTIVE", "DUPLICATE_ACCOUNT", "WRONG_OVERDUE", "MICRO_BALANCE", "HIGH_LIMIT_ERROR", "UNAUTHORIZED_ACCOUNT", "OTHER"] },
+        "referenceCode": { "type": "string" },
+        "letterText": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "RESOLVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "accountId", "lenderName", "bureau", "issueType", "referenceCode", "letterText", "status", "createdAt", "updatedAt"]
+    },
+    "ScoreSnapshot": {
+      "title": "ScoreSnapshot",
+      "description": "Monthly calculated credit score history point",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "score": { "type": "integer" },
+        "monthLabel": { "type": "string" },
+        "utilizationPct": { "type": "integer" },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "score", "monthLabel", "utilizationPct", "recordedAt"]
+    },
+    "AdvisorMessage": {
+      "title": "AdvisorMessage",
+      "description": "Multi-turn AI credit advisor conversation message",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "ASSISTANT"] },
+        "text": { "type": "string" },
+        "language": { "type": "string", "enum": ["HINGLISH", "ENGLISH", "HINDI"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "sender", "text", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and credit settings isolated per Firebase Auth UID"
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/CreditAccount" },
+      "description": "Loans and credit cards owned by the user"
+    },
+    "/users/{userId}/disputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/DisputeCase" },
+      "description": "Bureau dispute drafts and status tracking owned by the user"
+    },
+    "/users/{userId}/scoreHistory/{snapshotId}": {
+      "schema": { "$ref": "#/entities/ScoreSnapshot" },
+      "description": "Historical credit score points owned by the user"
+    },
+    "/users/{userId}/chatMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/AdvisorMessage" },
+      "description": "AI advisor chat messages owned by the user"
+    }
+  }
+}
