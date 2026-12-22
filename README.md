@@ -6,9 +6,9 @@ Oolka-style Indian credit health app built with **Kotlin**, **Jetpack Compose (M
 
 Download the latest APK directly from GitHub Releases:
 
-> **[Download CredMitra-latest.apk](https://github.com/YOUR_USERNAME/YOUR_REPO/releases/latest/download/CredMitra-latest.apk)**
+> **[Download CredMitra-latest.apk](https://github.com/rajeevr550/CredMitra/releases/latest/download/CredMitra-latest.apk)**
 
-*(Replace `YOUR_USERNAME/YOUR_REPO` with your GitHub repository name after pushing. Once pushed to `main`, GitHub Actions automatically builds and publishes `CredMitra-latest.apk` to the `latest` release.)*
+*(Har baar `main` par push karne ke baad GitHub Actions automatic `CredMitra-latest.apk` build karke `latest` release par publish kar dega.)*
 
 ### In-Place App Update (Same Installed App Update)
 To make sure downloading a newer APK **updates the already installed app** instead of installing a duplicate or showing *"App not installed"*:
