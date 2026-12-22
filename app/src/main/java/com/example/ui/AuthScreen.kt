@@ -239,6 +239,7 @@ fun AuthScreen(
                                 },
                                 onAuthCancelled = {
                                     isLoading = false
+                                    errorMessage = "Sign-in cancelled or app signature mismatch. Please try again, or verify this APK's SHA-1 is registered in Firebase."
                                 }
                             )
                         },
